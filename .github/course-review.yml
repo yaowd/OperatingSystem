@@ -326,3 +326,33 @@ assignments:
       - lab7_threads.png 应显示两次 ./t0 的命令和完整输出。每次包含 main 的 begin 与 end 两行，以及两个线程各自的 A、B 行。按当次截图核对记录 A，接受两种线程打印顺序。
       - lab7_counter.png 应显示三次 ./t1 和两次 ./t1_lock 的命令与各自完整输出。每次应见主线程的起始和最终计数行及 A、B 各自的 begin、done 行。最终值与记录 B、D 中对应轮次一致，按真实线程输出顺序核对。
       - 截图须为本人环境的电脑截图，命令及对应文字清晰可读，允许分段拼图。缺失时指出具体程序、轮次或输出行。
+  Lab8:
+    enabled: true
+    deadline: "2026-12-08T00:00:00+08:00"
+    grading:
+      mode: tiered
+      max_points: "10.00"
+    report_template: homework/Lab8/Lab8.md
+    required_files:
+      - Lab8.md
+      - imgs/lab8_cv.png
+      - imgs/lab8_sem.png
+    template_metrics:
+      enabled: true
+      report_file: Lab8.md
+      characters: ['#', '-', '*', '`', '|', '>']
+      max_file_bytes: 200000
+    vision_files:
+      - imgs/lab8_cv.png
+      - imgs/lab8_sem.png
+    review_points:
+      - 审核记录 A 至 D、步骤 6 的三道分析题，以及步骤 7 的两张截图。报告保留模板和图片引用，选读仅供讨论。源码、头文件、编译记录及手算过程截图均无须补交。
+      - "记录 A 与分析题 1：有运行前预测和两次 ./join_cv 的三行输出及退出状态（正常为 0）。三行顺序应始终为 parent: begin、child、parent: end；子线程先完成时 done 已为 1，父线程不进入 wait。分析题 1 应说明 done、m、c 的协作方式，以及删去 done（子先发 signal 落空导致父永久阻塞）和删去 m（检查 done==0 与进入 wait 之间被抢占导致丢失唤醒）的后果。"
+      - 记录 B：填写 count 允许范围（0 至 2）、预期 sum 算式（0+1+2+3+4+5）及预期值 15、预期最终 count（0），并记录两次 ./pc_cv 的消费序列（均应为 0 至 5 各一次）、count 最大值（不超过 2）及末行 sum=15、count=0。两次运行的生产与消费交替顺序可以不同。
+      - 记录 C：单槽推演中，第 1 步 mutex 归 Tc1、count=0、Tc1 运行；第 2 步 mutex 释放（无）、count=0、Tc1 阻塞于 fill；第 3 步 mutex 归 Tp、count=1、Tc1 仍阻塞于 fill；第 4 步 Tp 调用 signal 后尚未解锁，mutex 仍归 Tp、count=1、Tc1 转为就绪待重获锁；第 5 步 mutex 归 Tc1、count=1、Tc1 运行；第 6 步 mutex 释放（无）、count=0、Tc1 运行（或完成本次消费）。对照情形中，Tc2 抢先取走数据后，Tc1 返回时 count 为 0；使用 if 会直接执行 get() 读取空缓冲区导致错误，改用 while 会重新检查 count==0 并再次进入 wait 阻塞。
+      - 分析题 2：结合记录 B、C 说明 Pthread_cond_wait 调用前须持锁、内部原子释放锁并阻塞、返回前重获锁；明确指出 signal 不立刻移交锁；并用记录 C 对照情形（或虚假唤醒）说明 while 的必要性。
+      - 记录 D 与分析题 3：正确填写三个信号量初值（empty=2 或 MAX 表示空槽数，full=0 表示已放入数据数，mutex=1 表示互斥访问），并记录两次 ./pc_sem 的消费序列、count 最大值及末行 sum=15、count=0。分析题 3 结合 diff 指出条件变量版 mutex 在外层（因 cond_wait 阻塞时自动释放锁）、信号量版 mutex 在内层紧包 put/get；说明若调换 Sem_wait(&full) 与 Sem_wait(&mutex) 顺序，消费者在空缓冲区下会持有 mutex 阻塞于 full，导致生产者无法获取 mutex 放入数据，双方无法推进。
+    vision_review_points:
+      - "lab8_cv.png 应显示两次 ./join_cv（含退出状态）和两次 ./pc_cv 的命令与完整输出。join_cv 每次应见 parent: begin、child、parent: end 三行；pc_cv 每次应见 6 行 produce、6 行 consume 及末行 main: done (sum = 15, count = 0)。按截图核对记录 A、B。"
+      - "lab8_sem.png 应显示 diff -u pc_cv.c pc_sem.c 与两次 ./pc_sem 的命令与完整输出。pc_sem 每次应见 6 行 produce、6 行 consume 及末行 main: done (sum = 15, count = 0)，与记录 D 一致。"
+      - 截图须为本人环境的电脑截图，命令及对应文字清晰可读，允许分段拼图。缺失时指出具体程序、轮次或输出行。
