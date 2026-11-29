@@ -126,7 +126,7 @@ sudo apt update
 | 网络模式 | NAT |
 | ping `223.5.5.5` 是否成功 | 成功，4 packets transmitted, 4 received, 0% packet loss |
 | ping `mirrors.tuna.tsinghua.edu.cn` 是否成功 | 成功，解析到 bfdmirrors.s.tuna.tsinghua.edu.cn，4 received，0% packet loss |
-| 软件源（官方源 / 已换的镜像站） | 官方源（cn.archive.ubuntu.com 与 security.ubuntu.com），实际更新经由清华 TUNA 镜像站（mirrors.tuna.tsinghua.edu.cn） |
+| 软件源（官方源 / 已换的镜像站） | 已换的镜像站：noble、noble-updates、noble-backports 使用清华 TUNA（mirrors.tuna.tsinghua.edu.cn），noble-security 使用官方 security.ubuntu.com |
 | `sudo apt update` 是否成功 | 成功，4 个 InRelease 全部命中，没有 Err 或 Failed |
 | 联网是否合格 | 合格 |
 
