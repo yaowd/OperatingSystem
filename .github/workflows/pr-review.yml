@@ -45,7 +45,8 @@ jobs:
           run-id: ${{ github.event.workflow_run.id }}
 
       - name: 使用共享审核器审核并处理 PR
-        uses: LiuXiYing/course-pr-reviewer@main
+        # 固定完整 commit SHA：审核器升级时逐仓改这里，避免一次发版同时影响四门课。
+        uses: LiuXiYing/course-pr-reviewer@378da1ded72fe218ec8a8824c92bd1b1d337e635
         with:
           config-path: .github/course-review.yml
           students-path: .github/students.yml
