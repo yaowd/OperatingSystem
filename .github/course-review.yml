@@ -386,3 +386,32 @@ assignments:
       - "lab9_deadlock.png 应显示 timeout 3s ./deadlock（含 echo $? 输出 124）以及 diff -u deadlock.c lock_order.c 的命令与完整输出。deadlock 输出应见 main: begin 及 T1、T2 各自持第一把锁等待另一把锁的日志，无 acquired both 与 main: done，与记录 A 一致。"
       - "lab9_ordered.png 应显示两次 timeout 5s ./lock_order（含 echo $? 输出 0）与两次 timeout 5s ./lock_addr（含 echo $? 输出 0）的命令与完整输出。lock_order 每次应见 T1、T2 均按 L1→L2 获取两把锁及 main: done；lock_addr 每次应见 &L1 与 &L2 地址、T1 与 T2 均先获取地址较大的锁及 main: done，与记录 B、D 一致。"
       - 截图须为本人环境的电脑截图，命令及对应文字清晰可读，允许分段拼图。缺失时指出具体程序、轮次或输出行。
+  Lab10:
+    enabled: true
+    deadline: "2026-12-22T00:00:00+08:00"
+    grading:
+      mode: tiered
+      max_points: "10.00"
+    report_template: homework/Lab10/Lab10.md
+    required_files:
+      - Lab10.md
+      - imgs/lab10_file_rename.png
+      - imgs/lab10_dir_links.png
+    template_metrics:
+      enabled: true
+      report_file: Lab10.md
+      characters: ['#', '-', '*', '`', '|', '>']
+      max_file_bytes: 200000
+    vision_files:
+      - imgs/lab10_file_rename.png
+      - imgs/lab10_dir_links.png
+    review_points:
+      - 审核记录 A 至 D、步骤 6 的三道分析题，以及步骤 3 与步骤 5 末尾的两张截图（步骤 7 为截图核对清单）。报告保留模板和图片引用，第四节选读仅供阅读讨论，不要求实操或截图。源码、可执行文件、trace_*.txt 及测试子目录均无须补交。
+      - "记录 A 与分析题 1：实测记录 cat 打开 foo 的 fd（通常为 3）、dd 跳过前 3 字节输出的文本 lo、./fsync_write 输出（fd=3、6 bytes、fsync rc=0、退出状态 0），并从 trace_cat.txt 与 trace_seek.txt 抄录 5 条真实系统调用记录：openat 只读打开 foo 返回 3、第一次 read 返回 6、write(1, ...) 输出 6 字节、第二次 read 返回 0（EOF）、dd 调用 lseek(..., 3, SEEK_CUR) = 3。分析题 1 说明两次 read 返回 6 与 0 的含义（0 表示正常到达文件末尾 EOF），指出当前偏移有隐式更新（读写 N 字节加 N）和 lseek 显式更新两种方式且 lseek 仅修改内核内存偏移变量而非磁盘物理寻道，解释 write 数据先暂存内存缓冲、需调用 fsync 强制脏数据落盘以防断电丢失。"
+      - "记录 B：实测记录 mv foo bar 的 strace 重命名系统调用（renameat2/renameat/rename 返回 0）、stat bar 的完整核心元数据（Device、Inode、Size=6、Blocks 单位 512 字节通常为 8、IO Block 通常为 4096、Links=1、权限 0600 或 600）、再次运行 ./atomic_rename 前后 foo.txt 的两个不同 inode 号（发生改变），以及 rm bar foo.txt 的 strace 删除系统调用（unlinkat 或 unlink 返回 0）。"
+      - "记录 C 与分析题 2：实测记录 mkdir dir_demo 的 strace 调用（mkdir 或 mkdirat 返回 0）、ls -ali dir_demo 中 . 的 inode 号及硬链接计数 2、空目录时 ./read_dir dir_demo 输出的 . 与 .. 两行、新建 hello.txt 后多出的 hello.txt 行（ext4 下 readdir 返回顺序不限），以及非空 rmdir 报错 Directory not empty 且 $? 为 1、清空后 rmdir 的 $? 为 0。分析题 2 说明“写 .tmp → fsync → close → rename”可避免原地截断写一半崩溃导致文件损坏且每次替换指向新建临时文件的 inode；结合 stat bar 的 Size、IO Block 与 Blocks（每单位 512 字节）计算磁盘实际占用字节数（通常为 8×512=4096 字节），解释文件系统按块分配导致实际占用大于逻辑长度，并指出 Size/Blocks/IO Block/Links/权限/时间等保存在 inode 中、文件名保存在目录项中而非 inode 中；解释空目录默认含 .（自身）与 ..（父目录）故 . 的链接数为 2，以及 rmdir 强制目录为空以防误删文件。"
+      - "记录 D 与分析题 3：硬链接表记录建完 file/file2/file3 时同一 inode 且 links=3、rm file 后 file2 的 links=2 且 cat file2 输出 hello、rm file2 后 file3 的 links=1（剩 1 个名字）；符号链接对照表记录 file 大小 6 字节（普通文件）、file2(->file) 为独立 inode 且大小 4 字节（符号链接，保存字符串 file 共 4 字符）、file3(->alongerfilename) 为独立 inode 且大小 15 字节（保存字符串 alongerfilename 共 15 字符）；悬空与挂载表记录 rm file 后 cat file2 报错 No such file or directory、$? 为 1 且 ls -al 仍能看到 file2，以及 mount 中 /（通常 ext4）和 /proc（proc）、/sys（sysfs）、/dev/shm（tmpfs）。分析题 3 解释 rm 调用 unlink 仅解除名字与 inode 链接并递减引用计数（计数归零才释放 inode 与数据块），从 inode、引用计数与数据内容三方面对比硬链接和符号链接，说明 4 与 15 字节、悬空引用及硬链接不能跨文件系统和不能链接目录的原因。"
+    vision_review_points:
+      - "lab10_file_rename.png 应显示步骤 2（grep -A 12 '\"foo\"' trace_cat.txt、grep -A 12 '\"foo\"' trace_seek.txt、./fsync_write）与步骤 3（mv foo bar 的 strace、stat bar 完整输出、./atomic_rename 前后的 stat -c 对照、rm bar foo.txt 的 strace）的命令与完整输出，数值与记录 A、B 一致。"
+      - "lab10_dir_links.png 应显示步骤 4（ls -ali dir_demo、两次 ./read_dir dir_demo、非空与清空后两次 rmdir dir_demo 及 echo $?）与步骤 5（硬链接 stat -c 与 rm file 后的 cat file2、符号链接 4 字节与 15 字节的 ls -al 对比、rm file 后的 cat file2 悬空报错与 echo $?、mount | grep 输出）的命令与完整输出，inode 号、链接数及字节大小与记录 C、D 一致。"
+      - 截图须为本人环境的电脑截图，命令及对应文字清晰可读，允许分段拼图。缺失时指出具体命令或输出段。
